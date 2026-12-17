@@ -1,6 +1,7 @@
+import Landing from "@/components/Landing/Landing";
 
 export default function Home() {
   return (
-    <h1 className="text-3xl font-bold underline">worldclass</h1>
+    <Landing />
   );
 }
