@@ -28,17 +28,14 @@ export function Navbar() {
     }, [mobileMenuOpen]);
 
     return (
-        <header className="sticky top-0 z-50 border-b border-[#E5E7E9] bg-[#FFFFFF] font-sans">
+        <header className="sticky top-0 z-50 border-b border-[#E5E7E9] bg-[#FFFFFF] font-sans print:hidden">
             <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
                 {/* Left: Brand */}
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#34C79A]"
+                    className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#34C79A]"
                 >
-                    <BrandMark />
-                    <span className="text-lg font-bold tracking-tight text-[#0A2239]">
-                        worldclass.cv
-                    </span>
+                    <BrandMark priority />
                 </Link>
 
                 {/* Center: Desktop Navigation Links */}

@@ -23,19 +23,16 @@ const LEGAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="bg-[#0A2239] font-sans text-white">
+    <footer className="bg-[#0A2239] font-sans text-white print:hidden">
       <div className="mx-auto max-w-7xl px-6 py-12">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="space-y-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#34C79A]"
+              className="inline-flex items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#34C79A]"
             >
-              <BrandMark />
-              <span className="text-lg font-bold tracking-tight text-white">
-                worldclass.cv
-              </span>
+              <BrandMark variant="dark" />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-white/75">
               100% free, privacy-first CV builder and live career profile

@@ -45,3 +45,15 @@ body {
     top: 32%;
   }
 }
+
+@page {
+  margin: 0.5in;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+}

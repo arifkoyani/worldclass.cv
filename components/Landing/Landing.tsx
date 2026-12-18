@@ -1,14 +1,17 @@
-import Footer from "../Footer/Footer";
-import Navbar from "../Navbar/Navbar";
-import Hero from "./Hero/Hero";
+import Hero from "@/components/Landing/Hero/Hero";
+import Features from "@/components/Landing/Features/Features";
+import HowItWorks from "@/components/Landing/HowItWorks/HowItWorks";
+import Faq from "@/components/Landing/Faq/Faq";
 
-
-export default function Landing() {
-    return (
-        <>
-            <Navbar />
-            <Hero />
-            <Footer />
-        </>
-    );
+export function Landing() {
+  return (
+    <div className="bg-[#FFFFFF]">
+      <Hero />
+      <Features />
+      <HowItWorks />
+      <Faq />
+    </div>
+  );
 }
+
+export default Landing;
