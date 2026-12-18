@@ -1,7 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-
-const HERO_IMAGE_URL = "/images/hero-cv.jpg";
+import { Cv } from "@/components/Landing/Hero/Cv/Cv";
 
 export function Hero() {
     return (
@@ -75,27 +73,20 @@ export function Hero() {
                     </p>
                 </div>
 
-                {/* Hero Right Visual: Professional Man Holding CV */}
-                <div className="lg:col-span-6">
-                    <div className="relative overflow-hidden rounded-[16px] border border-[#334861] bg-[#0A2239] p-4">
-                        <div
-                            className="pointer-events-none absolute top-0 right-0 h-20 w-20 rounded-bl-[16px] border-b border-l border-[#34C79A] opacity-40"
-                            aria-hidden="true"
-                        />
-                        <div
-                            className="pointer-events-none absolute bottom-0 left-0 h-16 w-16 rounded-tr-[16px] bg-[#34C79A] opacity-20"
-                            aria-hidden="true"
-                        />
-                        <Image
-                            src={HERO_IMAGE_URL}
-                            alt="Recruiter reviewing a clean printed CV resume across a desk"
-                            width={1500}
-                            height={1000}
-                            priority
-                            className="relative z-10 aspect-[4/3] w-full rounded-[12px] border border-[#334861] object-cover"
-                        />
-                    </div>
-                </div>
+        {/* Hero Right Visual: Animated Portrait CV Preview */}
+        <div className="lg:col-span-6">
+          <div className="relative overflow-hidden rounded-[16px] border border-[#334861] bg-[#0A2239] p-5 sm:p-6">
+            <div
+              className="pointer-events-none absolute top-0 right-0 h-20 w-20 rounded-bl-[16px] border-b border-l border-[#34C79A] opacity-40"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute bottom-0 left-0 h-16 w-16 rounded-tr-[16px] bg-[#34C79A] opacity-20"
+              aria-hidden="true"
+            />
+            <Cv />
+          </div>
+        </div>
             </div>
         </section>
     );

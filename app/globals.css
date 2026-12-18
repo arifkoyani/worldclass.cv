@@ -24,3 +24,24 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes cv-scan {
+  0%,
+  100% {
+    top: 3%;
+  }
+  50% {
+    top: 97%;
+  }
+}
+
+.animate-cv-scan {
+  animation: cv-scan 4.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cv-scan {
+    animation: none;
+    top: 32%;
+  }
+}
