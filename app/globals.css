@@ -47,10 +47,28 @@ body {
   animation: cv-scan 4.8s ease-in-out infinite;
 }
 
+@keyframes download-arrow {
+  0%,
+  100% {
+    transform: translateY(-1.5px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+.animate-download-arrow {
+  animation: download-arrow 1.35s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-cv-scan {
     animation: none;
     top: 32%;
+  }
+  .animate-download-arrow {
+    animation: none;
+    transform: none;
   }
 }
 

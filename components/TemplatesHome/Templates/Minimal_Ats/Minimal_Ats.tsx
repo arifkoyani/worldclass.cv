@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandSelect } from "./BrandSelect";
+import { PublishCvModal } from "./PublishCvModal";
 import {
     DEFAULT_PDF_SETTINGS,
     MARGIN_OPTIONS,
@@ -125,6 +126,7 @@ export function Minimal_Ats() {
     const [statusMessage, setStatusMessage] = useState<string>("Saved on device");
     const [photoError, setPhotoError] = useState<string>("");
     const [isDownloading, setIsDownloading] = useState<boolean>(false);
+    const [isPublishModalOpen, setIsPublishModalOpen] = useState<boolean>(false);
     const hasLoadedSaved = useRef(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const photoInputRef = useRef<HTMLInputElement>(null);
@@ -549,6 +551,14 @@ export function Minimal_Ats() {
                             className="rounded-[10px] border border-[#D0D7DE] bg-[#FFFFFF] px-3 py-2 text-[12.5px] font-semibold text-[#545F73] transition-colors hover:bg-[#E5E7E9] hover:text-[#0A2239]"
                         >
                             Reset
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsPublishModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#34C79A] px-3.5 py-2 text-[12.5px] font-bold text-[#0A2239] transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239]"
+                        >
+                            Publish CV
                         </button>
                     </div>
                 </div>
@@ -1529,65 +1539,50 @@ export function Minimal_Ats() {
                     </div>
 
                     {/* Centered Bottom Export & Download Button */}
-                    <div className="mt-6 flex flex-col items-center justify-center border-t border-[#E5E7E9] pt-5">
+                    <div className="mt-6 border-t border-[#E5E7E9] pt-5">
                         <button
                             type="button"
                             onClick={handleDownloadPdf}
                             disabled={isDownloading}
                             aria-busy={isDownloading}
-                            className="inline-flex min-w-[230px] items-center justify-center gap-2 rounded-[12px] bg-[#34C79A] px-6 py-3 text-[14px] font-bold text-[#0A2239] shadow-sm transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239] disabled:cursor-wait disabled:opacity-80"
+                            className="group inline-flex w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#34C79A] px-6 py-3.5 text-[14.5px] font-bold text-[#0A2239] shadow-sm transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239] disabled:cursor-wait disabled:opacity-85"
                         >
-                            {isDownloading ? (
-                                <>
-                                    <svg
-                                        width="17"
-                                        height="17"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                        className="animate-spin"
-                                    >
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="9"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                            strokeOpacity="0.25"
-                                        />
-                                        <path
-                                            d="M21 12A9 9 0 0 0 12 3"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                            strokeLinecap="round"
-                                        />
-                                    </svg>
-                                    <span>Preparing PDF...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <svg
-                                        width="17"
-                                        height="17"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                    >
-                                        <path
-                                            d="M12 3V15M12 15L7 10M12 15L17 10M4 19H20"
-                                            stroke="currentColor"
-                                            strokeWidth="2.2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                    <span>Export &amp; Download PDF</span>
-                                </>
-                            )}
+                            <svg
+                                width="19"
+                                height="19"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M12 4V14M12 14L8 10M12 14L16 10"
+                                    stroke="currentColor"
+                                    strokeWidth="2.3"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="animate-download-arrow"
+                                />
+                                <path
+                                    d="M4 17V18.5C4 19.3284 4.67157 20 5.5 20H18.5C19.3284 20 20 19.3284 20 18.5V17"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                            <span>
+                                {isDownloading ? "Downloading PDF..." : "Export & Download PDF"}
+                            </span>
                         </button>
                     </div>
                 </div>
             </section>
+
+            <PublishCvModal
+                open={isPublishModalOpen}
+                onClose={() => setIsPublishModalOpen(false)}
+                resume={resume}
+                onPublished={(slug) => setStatusMessage(`Published: /${slug}`)}
+            />
         </div>
     );
 }
