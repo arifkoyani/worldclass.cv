@@ -3,17 +3,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { BrandSelect } from "./BrandSelect";
 import {
+    DEFAULT_PDF_SETTINGS,
+    MARGIN_OPTIONS,
+    PAPER_FORMATS,
     downloadMinimalAtsPdf,
+    getPageDimensionsMm,
     type EducationEntry,
     type ExperienceEntry,
+    type MarginPreset,
     type MinimalAtsResume,
-    type PaperSize,
+    type PaperFormatId,
+    type PdfExportSettings,
     type ProjectEntry,
     type SkillGroup,
 } from "./pdfExport";
 
 const STORAGE_KEY = "worldclass_minimal_ats_v1";
+const PDF_SETTINGS_STORAGE_KEY = "worldclass_minimal_ats_pdf_settings_v2";
 const MAX_PHOTO_BYTES = 100 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(["image/png", "image/jpeg"]);
 
@@ -111,7 +119,8 @@ const LABEL_CLASS =
 
 export function Minimal_Ats() {
     const [resume, setResume] = useState<MinimalAtsResume>(DEFAULT_RESUME);
-    const [paperSize, setPaperSize] = useState<PaperSize>("letter");
+    const [pdfSettings, setPdfSettings] =
+        useState<PdfExportSettings>(DEFAULT_PDF_SETTINGS);
     const [activeTab, setActiveTab] = useState<EditorTab>("basics");
     const [statusMessage, setStatusMessage] = useState<string>("Saved on device");
     const [photoError, setPhotoError] = useState<string>("");
@@ -129,19 +138,35 @@ export function Minimal_Ats() {
         };
     }, []);
 
-    // Restore saved draft from localStorage after mount
+    // Restore saved draft & PDF settings from localStorage after mount
     useEffect(() => {
         try {
             const raw = window.localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw) as Partial<MinimalAtsResume>;
-                if (parsed && typeof parsed === "object" && typeof parsed.fullName === "string") {
-                    window.setTimeout(() => {
+            const rawSettings = window.localStorage.getItem(PDF_SETTINGS_STORAGE_KEY);
+            window.setTimeout(() => {
+                if (raw) {
+                    const parsed = JSON.parse(raw) as Partial<MinimalAtsResume>;
+                    if (parsed && typeof parsed === "object" && typeof parsed.fullName === "string") {
                         setResume((prev) => ({ ...prev, ...parsed }));
                         setStatusMessage("Restored draft");
-                    }, 0);
+                    }
                 }
-            }
+                if (rawSettings) {
+                    const parsedSettings = JSON.parse(
+                        rawSettings
+                    ) as Partial<PdfExportSettings>;
+                    if (parsedSettings && typeof parsedSettings === "object") {
+                        setPdfSettings((prev) => ({
+                            paperSize: parsedSettings.paperSize ?? prev.paperSize,
+                            orientation: parsedSettings.orientation ?? prev.orientation,
+                            margins: {
+                                ...prev.margins,
+                                ...(parsedSettings.margins ?? {}),
+                            },
+                        }));
+                    }
+                }
+            }, 0);
         } catch {
             // Ignore malformed local storage
         } finally {
@@ -154,10 +179,14 @@ export function Minimal_Ats() {
         if (!hasLoadedSaved.current) return;
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(resume));
+            window.localStorage.setItem(
+                PDF_SETTINGS_STORAGE_KEY,
+                JSON.stringify(pdfSettings)
+            );
         } catch {
             // Ignore storage quota issues
         }
-    }, [resume]);
+    }, [resume, pdfSettings]);
 
     const atsChecks = useMemo(() => {
         const hasContact =
@@ -327,7 +356,7 @@ export function Minimal_Ats() {
 
         downloadTimerRef.current = window.setTimeout(async () => {
             try {
-                await downloadMinimalAtsPdf(resume, paperSize);
+                await downloadMinimalAtsPdf(resume, pdfSettings);
                 setStatusMessage("PDF downloaded");
             } finally {
                 setIsDownloading(false);
@@ -335,6 +364,25 @@ export function Minimal_Ats() {
             }
         }, 2000);
     };
+
+    const updateMargin = (
+        side: keyof PdfExportSettings["margins"],
+        value: MarginPreset
+    ) => {
+        setPdfSettings((prev) => ({
+            ...prev,
+            margins: {
+                ...prev.margins,
+                [side]: value,
+            },
+        }));
+    };
+
+    const pageDimensionsMm = getPageDimensionsMm(
+        pdfSettings.paperSize,
+        pdfSettings.orientation
+    );
+    const combinedMargins = `${pdfSettings.margins.top} ${pdfSettings.margins.right} ${pdfSettings.margins.bottom} ${pdfSettings.margins.left}`;
 
     const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -377,10 +425,6 @@ export function Minimal_Ats() {
         setPhotoError("");
         updateField("photoDataUrl", "");
         setStatusMessage("Photo removed");
-    };
-
-    const handlePrintPdf = () => {
-        window.print();
     };
 
     const handleExportJson = () => {
@@ -475,36 +519,6 @@ export function Minimal_Ats() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
-                        {/* Paper Size Switcher */}
-                        <div
-                            role="group"
-                            aria-label="Paper size"
-                            className="inline-flex rounded-[10px] border border-[#D0D7DE] bg-[#F4FFF7] p-0.5 text-[12px] font-semibold"
-                        >
-                            <button
-                                type="button"
-                                onClick={() => setPaperSize("letter")}
-                                aria-pressed={paperSize === "letter"}
-                                className={`rounded-[8px] px-2.5 py-1 transition-colors ${paperSize === "letter"
-                                        ? "bg-[#0A2239] text-white"
-                                        : "text-[#0A2239] hover:bg-[#E5F4EB]"
-                                    }`}
-                            >
-                                US Letter
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setPaperSize("a4")}
-                                aria-pressed={paperSize === "a4"}
-                                className={`rounded-[8px] px-2.5 py-1 transition-colors ${paperSize === "a4"
-                                        ? "bg-[#0A2239] text-white"
-                                        : "text-[#0A2239] hover:bg-[#E5F4EB]"
-                                    }`}
-                            >
-                                A4
-                            </button>
-                        </div>
-
                         <input
                             ref={fileInputRef}
                             type="file"
@@ -535,70 +549,6 @@ export function Minimal_Ats() {
                             className="rounded-[10px] border border-[#D0D7DE] bg-[#FFFFFF] px-3 py-2 text-[12.5px] font-semibold text-[#545F73] transition-colors hover:bg-[#E5E7E9] hover:text-[#0A2239]"
                         >
                             Reset
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handlePrintPdf}
-                            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#0A2239] bg-[#FFFFFF] px-3.5 py-2 text-[13px] font-semibold text-[#0A2239] transition-colors hover:bg-[#E5E7E9]"
-                        >
-                            Print / Save
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handleDownloadPdf}
-                            disabled={isDownloading}
-                            aria-busy={isDownloading}
-                            className="inline-flex min-w-[152px] items-center justify-center gap-2 rounded-[10px] bg-[#34C79A] px-4 py-2 text-[13px] font-bold text-[#0A2239] transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239] disabled:cursor-wait disabled:opacity-80"
-                        >
-                            {isDownloading ? (
-                                <>
-                                    <svg
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                        className="animate-spin"
-                                    >
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="9"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                            strokeOpacity="0.25"
-                                        />
-                                        <path
-                                            d="M21 12A9 9 0 0 0 12 3"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                            strokeLinecap="round"
-                                        />
-                                    </svg>
-                                    <span>Preparing PDF...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <svg
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                    >
-                                        <path
-                                            d="M12 3V15M12 15L7 10M12 15L17 10M4 19H20"
-                                            stroke="currentColor"
-                                            strokeWidth="2.2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                    <span>Download PDF</span>
-                                </>
-                            )}
                         </button>
                     </div>
                 </div>
@@ -1220,11 +1170,27 @@ export function Minimal_Ats() {
                     aria-label="Live Minimal ATS resume preview"
                     className="lg:col-span-7 print:w-full"
                 >
+                    <style>{`
+                        @media print {
+                            @page {
+                                size: ${pageDimensionsMm.widthMm}mm ${pageDimensionsMm.heightMm}mm;
+                                margin: ${combinedMargins};
+                            }
+                        }
+                    `}</style>
                     <div
-                        className={`mx-auto w-full rounded-[12px] border border-[#D0D7DE] bg-[#FFFFFF] px-8 py-9 text-[#111827] shadow-lg sm:px-11 sm:py-11 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none ${paperSize === "a4"
-                                ? "max-w-[794px] min-h-[1123px]"
-                                : "max-w-[816px] min-h-[1056px]"
-                            }`}
+                        style={{
+                            aspectRatio: `${pageDimensionsMm.widthMm} / ${pageDimensionsMm.heightMm}`,
+                            paddingTop: pdfSettings.margins.top,
+                            paddingRight: pdfSettings.margins.right,
+                            paddingBottom: pdfSettings.margins.bottom,
+                            paddingLeft: pdfSettings.margins.left,
+                        }}
+                        className={`mx-auto w-full rounded-[12px] border border-[#D0D7DE] bg-[#FFFFFF] text-[#111827] shadow-lg print:aspect-auto print:min-h-0 print:max-w-none print:rounded-none print:border-0 print:p-0! print:shadow-none ${
+                            pdfSettings.orientation === "landscape"
+                                ? "max-w-[960px]"
+                                : "max-w-[794px]"
+                        }`}
                     >
                         {/* Header */}
                         <header className="flex items-start gap-5 border-b border-[#CBD5E1] pb-4">
@@ -1439,6 +1405,189 @@ export function Minimal_Ats() {
                     </div>
                 </section>
             </div>
+
+            {/* Bottom-Centered Static PDF Settings & Export Controls (Hidden in Print) */}
+            <section
+                id="pdf-settings"
+                aria-label="PDF export settings"
+                className="mx-auto max-w-4xl px-6 pb-12 pt-2 print:hidden"
+            >
+                <div className="rounded-[16px] border border-[#D0D7DE] bg-[#FFFFFF] p-6 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7E9] pb-4">
+                        <div>
+                            <h2 className="text-[16px] font-bold text-[#0A2239]">
+                                PDF Settings (Optional)
+                            </h2>
+                            <p className="text-[12.5px] text-[#545F73]">
+                                Customize margins, paper size, and orientation before downloading.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setPdfSettings(DEFAULT_PDF_SETTINGS)}
+                            className="rounded-[8px] border border-[#D0D7DE] bg-[#F4FFF7] px-3 py-1.5 text-[12px] font-semibold text-[#0A2239] transition-colors hover:border-[#34C79A] hover:bg-[#E5F4EB]"
+                        >
+                            Reset Defaults
+                        </button>
+                    </div>
+
+                    <div className="mt-5 space-y-5">
+                        {/* Page Margins */}
+                        <div>
+                            <span className="mb-2.5 block text-[13px] font-bold text-[#0A2239]">
+                                Page Margins
+                            </span>
+
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                {(
+                                    [
+                                        { key: "top", label: "Top" },
+                                        { key: "right", label: "Right" },
+                                        { key: "bottom", label: "Bottom" },
+                                        { key: "left", label: "Left" },
+                                    ] as const
+                                ).map((side) => (
+                                    <div key={side.key}>
+                                        <label
+                                            htmlFor={`margin-${side.key}`}
+                                            className={LABEL_CLASS}
+                                        >
+                                            {side.label}
+                                        </label>
+                                        <BrandSelect
+                                            id={`margin-${side.key}`}
+                                            label={`${side.label} margin`}
+                                            value={pdfSettings.margins[side.key]}
+                                            options={MARGIN_OPTIONS.map((option) => ({
+                                                value: option,
+                                                label: option,
+                                            }))}
+                                            onChange={(val) =>
+                                                updateMargin(side.key, val as MarginPreset)
+                                            }
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Paper Size */}
+                        <div>
+                            <label htmlFor="pdf-paper-size" className={LABEL_CLASS}>
+                                Paper Size
+                            </label>
+                            <BrandSelect
+                                id="pdf-paper-size"
+                                label="Paper Size"
+                                value={pdfSettings.paperSize}
+                                options={PAPER_FORMATS.map((format) => ({
+                                    value: format.id,
+                                    label: format.name,
+                                }))}
+                                onChange={(val) =>
+                                    setPdfSettings((prev) => ({
+                                        ...prev,
+                                        paperSize: val as PaperFormatId,
+                                    }))
+                                }
+                            />
+                        </div>
+
+                        {/* Orientation (Next line, side by side) */}
+                        <div>
+                            <span className={LABEL_CLASS}>Orientation</span>
+                            <div
+                                role="group"
+                                aria-label="Page orientation"
+                                className="grid grid-cols-2 gap-3"
+                            >
+                                {(["portrait", "landscape"] as const).map((mode) => {
+                                    const active = pdfSettings.orientation === mode;
+                                    return (
+                                        <button
+                                            key={mode}
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() =>
+                                                setPdfSettings((prev) => ({
+                                                    ...prev,
+                                                    orientation: mode,
+                                                }))
+                                            }
+                                            className={`inline-flex items-center justify-center rounded-[10px] border px-4 py-2.5 text-[13px] font-semibold capitalize transition-colors ${
+                                                active
+                                                    ? "border-[#34C79A] bg-[#34C79A] font-bold text-[#0A2239]"
+                                                    : "border-[#D0D7DE] bg-[#FFFFFF] text-[#0A2239] hover:border-[#34C79A] hover:bg-[#E5F4EB]"
+                                            }`}
+                                        >
+                                            {mode}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Centered Bottom Export & Download Button */}
+                    <div className="mt-6 flex flex-col items-center justify-center border-t border-[#E5E7E9] pt-5">
+                        <button
+                            type="button"
+                            onClick={handleDownloadPdf}
+                            disabled={isDownloading}
+                            aria-busy={isDownloading}
+                            className="inline-flex min-w-[230px] items-center justify-center gap-2 rounded-[12px] bg-[#34C79A] px-6 py-3 text-[14px] font-bold text-[#0A2239] shadow-sm transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239] disabled:cursor-wait disabled:opacity-80"
+                        >
+                            {isDownloading ? (
+                                <>
+                                    <svg
+                                        width="17"
+                                        height="17"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                        className="animate-spin"
+                                    >
+                                        <circle
+                                            cx="12"
+                                            cy="12"
+                                            r="9"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            strokeOpacity="0.25"
+                                        />
+                                        <path
+                                            d="M21 12A9 9 0 0 0 12 3"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                    <span>Preparing PDF...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <svg
+                                        width="17"
+                                        height="17"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M12 3V15M12 15L7 10M12 15L17 10M4 19H20"
+                                            stroke="currentColor"
+                                            strokeWidth="2.2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                    <span>Export &amp; Download PDF</span>
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            </section>
         </div>
     );
 }

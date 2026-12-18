@@ -1,4 +1,196 @@
-export type PaperSize = "letter" | "a4";
+export type PaperFormatId =
+  | "a4"
+  | "letter"
+  | "legal"
+  | "executive"
+  | "a5"
+  | "a3"
+  | "b5"
+  | "tabloid"
+  | "folio"
+  | "a0"
+  | "a1"
+  | "a2"
+  | "a6"
+  | "b4"
+  | "statement";
+
+export type PdfOrientation = "portrait" | "landscape";
+
+export type MarginPreset =
+  | "0mm"
+  | "5mm"
+  | "10mm"
+  | "15mm"
+  | "20mm"
+  | "1cm"
+  | "0.5in";
+
+export interface PdfMargins {
+  top: MarginPreset;
+  right: MarginPreset;
+  bottom: MarginPreset;
+  left: MarginPreset;
+}
+
+export interface PdfExportSettings {
+  paperSize: PaperFormatId;
+  orientation: PdfOrientation;
+  margins: PdfMargins;
+}
+
+export interface PaperFormatSpec {
+  id: PaperFormatId;
+  name: string;
+  mmWidth: number;
+  mmHeight: number;
+  mmLabel: string;
+  inLabel: string;
+}
+
+export const PAPER_FORMATS: readonly PaperFormatSpec[] = [
+  {
+    id: "a4",
+    name: "A4",
+    mmWidth: 210,
+    mmHeight: 297,
+    mmLabel: "210 × 297 mm",
+    inLabel: "8.27 × 11.69 in",
+  },
+  {
+    id: "letter",
+    name: "US Letter",
+    mmWidth: 215.9,
+    mmHeight: 279.4,
+    mmLabel: "215.9 × 279.4 mm",
+    inLabel: "8.5 × 11 in",
+  },
+  {
+    id: "legal",
+    name: "US Legal",
+    mmWidth: 215.9,
+    mmHeight: 355.6,
+    mmLabel: "215.9 × 355.6 mm",
+    inLabel: "8.5 × 14 in",
+  },
+  {
+    id: "executive",
+    name: "Executive",
+    mmWidth: 184.15,
+    mmHeight: 266.7,
+    mmLabel: "184.15 × 266.7 mm",
+    inLabel: "7.25 × 10.5 in",
+  },
+  {
+    id: "a5",
+    name: "A5",
+    mmWidth: 148,
+    mmHeight: 210,
+    mmLabel: "148 × 210 mm",
+    inLabel: "5.83 × 8.27 in",
+  },
+  {
+    id: "a3",
+    name: "A3",
+    mmWidth: 297,
+    mmHeight: 420,
+    mmLabel: "297 × 420 mm",
+    inLabel: "11.69 × 16.54 in",
+  },
+  {
+    id: "b5",
+    name: "B5 (ISO)",
+    mmWidth: 176,
+    mmHeight: 250,
+    mmLabel: "176 × 250 mm",
+    inLabel: "6.93 × 9.84 in",
+  },
+  {
+    id: "tabloid",
+    name: "Tabloid / Ledger",
+    mmWidth: 279.4,
+    mmHeight: 431.8,
+    mmLabel: "279.4 × 431.8 mm",
+    inLabel: "11 × 17 in",
+  },
+  {
+    id: "folio",
+    name: "Folio / Foolscap",
+    mmWidth: 215.9,
+    mmHeight: 330.2,
+    mmLabel: "215.9 × 330.2 mm",
+    inLabel: "8.5 × 13 in",
+  },
+  {
+    id: "a0",
+    name: "A0",
+    mmWidth: 841,
+    mmHeight: 1189,
+    mmLabel: "841 × 1189 mm",
+    inLabel: "33.11 × 46.81 in",
+  },
+  {
+    id: "a1",
+    name: "A1",
+    mmWidth: 594,
+    mmHeight: 841,
+    mmLabel: "594 × 841 mm",
+    inLabel: "23.39 × 33.11 in",
+  },
+  {
+    id: "a2",
+    name: "A2",
+    mmWidth: 420,
+    mmHeight: 594,
+    mmLabel: "420 × 594 mm",
+    inLabel: "16.54 × 23.39 in",
+  },
+  {
+    id: "a6",
+    name: "A6",
+    mmWidth: 105,
+    mmHeight: 148,
+    mmLabel: "105 × 148 mm",
+    inLabel: "4.13 × 5.83 in",
+  },
+  {
+    id: "b4",
+    name: "B4 (ISO)",
+    mmWidth: 250,
+    mmHeight: 353,
+    mmLabel: "250 × 353 mm",
+    inLabel: "9.84 × 13.90 in",
+  },
+  {
+    id: "statement",
+    name: "Statement / Half Letter",
+    mmWidth: 139.7,
+    mmHeight: 215.9,
+    mmLabel: "139.7 × 215.9 mm",
+    inLabel: "5.5 × 8.5 in",
+  },
+];
+
+export const MARGIN_OPTIONS: readonly MarginPreset[] = [
+  "0mm",
+  "5mm",
+  "10mm",
+  "15mm",
+  "20mm",
+  "1cm",
+  "0.5in",
+];
+
+export const DEFAULT_PDF_SETTINGS: PdfExportSettings = {
+  paperSize: "a4",
+  orientation: "portrait",
+  margins: {
+    top: "5mm",
+    right: "5mm",
+    bottom: "0mm",
+    left: "5mm",
+  },
+};
 
 export interface ExperienceEntry {
   id: string;
@@ -83,10 +275,31 @@ interface PdfPageContent {
   };
 }
 
-const PAGE_DIMENSIONS: Record<PaperSize, { width: number; height: number }> = {
-  letter: { width: 612, height: 792 },
-  a4: { width: 595.28, height: 841.89 },
+const MM_TO_PT = 72 / 25.4;
+
+const MARGIN_TO_PT: Record<MarginPreset, number> = {
+  "0mm": 0,
+  "5mm": 5 * MM_TO_PT,
+  "10mm": 10 * MM_TO_PT,
+  "15mm": 15 * MM_TO_PT,
+  "20mm": 20 * MM_TO_PT,
+  "1cm": 10 * MM_TO_PT,
+  "0.5in": 36,
 };
+
+export function getPaperFormat(id: PaperFormatId): PaperFormatSpec {
+  return PAPER_FORMATS.find((f) => f.id === id) ?? PAPER_FORMATS[0];
+}
+
+export function getPageDimensionsMm(
+  paperSize: PaperFormatId,
+  orientation: PdfOrientation
+): { widthMm: number; heightMm: number } {
+  const spec = getPaperFormat(paperSize);
+  return orientation === "landscape"
+    ? { widthMm: spec.mmHeight, heightMm: spec.mmWidth }
+    : { widthMm: spec.mmWidth, heightMm: spec.mmHeight };
+}
 
 /**
  * Normalizes Unicode punctuation to PDF WinAnsi-safe ASCII so standard Type1
@@ -129,20 +342,21 @@ function wrapText(
   const clean = sanitizePdfText(text);
   if (!clean) return [];
 
+  const safeWidth = Math.max(40, maxWidth);
   const words = clean.split(" ");
   const lines: string[] = [];
   let current = "";
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (estimateTextWidth(candidate, fontSize, bold) <= maxWidth) {
+    if (estimateTextWidth(candidate, fontSize, bold) <= safeWidth) {
       current = candidate;
     } else {
       if (current) lines.push(current);
-      if (estimateTextWidth(word, fontSize, bold) > maxWidth) {
+      if (estimateTextWidth(word, fontSize, bold) > safeWidth) {
         let slice = "";
         for (const ch of word) {
-          if (estimateTextWidth(slice + ch, fontSize, bold) <= maxWidth) {
+          if (estimateTextWidth(slice + ch, fontSize, bold) <= safeWidth) {
             slice += ch;
           } else {
             if (slice) lines.push(slice);
@@ -184,11 +398,9 @@ export async function rasterizePassportPhotoForPdf(
           return;
         }
 
-        // Fill white background in case PNG has transparency
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, targetW, targetH);
 
-        // Center-crop to match CSS object-cover
         const srcRatio = img.width / img.height;
         const dstRatio = targetW / targetH;
         let sx = 0;
@@ -228,30 +440,40 @@ export async function rasterizePassportPhotoForPdf(
 }
 
 /**
- * Builds a valid, multi-page PDF 1.4 binary using standard Type1 Helvetica
- * fonts (plus optional passport JPEG photo) so exported resumes have 100%
- * selectable, ATS-parseable text.
+ * Builds a valid, multi-page PDF 1.4 binary using the exact paper format,
+ * portrait/landscape orientation, and top/right/bottom/left margins.
  */
 export function buildMinimalAtsPdfBytes(
   resume: MinimalAtsResume,
-  paperSize: PaperSize = "letter",
+  settings: PdfExportSettings = DEFAULT_PDF_SETTINGS,
   photo?: EmbeddedJpegPhoto | null
 ): Uint8Array {
-  const { width: pageWidth, height: pageHeight } = PAGE_DIMENSIONS[paperSize];
-  const marginX = 44;
-  const marginTop = 44;
-  const marginBottom = 42;
-  const contentWidth = pageWidth - marginX * 2;
+  const { widthMm, heightMm } = getPageDimensionsMm(
+    settings.paperSize,
+    settings.orientation
+  );
+  const pageWidth = Number((widthMm * MM_TO_PT).toFixed(2));
+  const pageHeight = Number((heightMm * MM_TO_PT).toFixed(2));
+
+  const marginTop = MARGIN_TO_PT[settings.margins.top];
+  const marginRight = MARGIN_TO_PT[settings.margins.right];
+  const marginBottom = MARGIN_TO_PT[settings.margins.bottom];
+  const marginLeft = MARGIN_TO_PT[settings.margins.left];
+
+  // Keep a small safe visual padding fallback only if margins would invert page bounds
+  const contentWidth = Math.max(80, pageWidth - marginLeft - marginRight);
+  const topBaselineOffset = 18;
+  const bottomBoundary = Math.min(pageHeight - 40, marginBottom);
 
   const pages: PdfPageContent[] = [{ runs: [], lines: [] }];
   let currentPage = pages[0];
-  let cursorY = pageHeight - marginTop;
+  let cursorY = pageHeight - marginTop - topBaselineOffset;
 
   const ensureSpace = (neededHeight: number) => {
-    if (cursorY - neededHeight < marginBottom) {
+    if (cursorY - neededHeight < bottomBoundary) {
       currentPage = { runs: [], lines: [] };
       pages.push(currentPage);
-      cursorY = pageHeight - marginTop;
+      cursorY = pageHeight - marginTop - topBaselineOffset;
     }
   };
 
@@ -268,12 +490,71 @@ export function buildMinimalAtsPdfBytes(
     currentPage.runs.push({ text: clean, x, y, size, bold, color });
   };
 
+  const drawSplitHeaderRow = (
+    leftText: string,
+    rightText: string,
+    leftSize: number,
+    rightSize: number,
+    leftBold = true
+  ) => {
+    const cleanLeft = sanitizePdfText(leftText);
+    const cleanRight = sanitizePdfText(rightText);
+    const rightWidth = cleanRight
+      ? estimateTextWidth(cleanRight, rightSize, false)
+      : 0;
+    const leftWidth = cleanLeft
+      ? estimateTextWidth(cleanLeft, leftSize, leftBold)
+      : 0;
+
+    if (
+      cleanLeft &&
+      cleanRight &&
+      leftWidth + rightWidth + 14 <= contentWidth
+    ) {
+      drawTextLine(cleanLeft, marginLeft, cursorY, leftSize, leftBold);
+      drawTextLine(
+        cleanRight,
+        pageWidth - marginRight - rightWidth,
+        cursorY,
+        rightSize,
+        false,
+        [0.33, 0.37, 0.45]
+      );
+      cursorY -= 13;
+      return;
+    }
+
+    if (cleanLeft) {
+      const leftLines = wrapText(cleanLeft, contentWidth, leftSize, leftBold);
+      for (const line of leftLines) {
+        ensureSpace(13);
+        drawTextLine(line, marginLeft, cursorY, leftSize, leftBold);
+        cursorY -= 13;
+      }
+    }
+    if (cleanRight) {
+      const rightLines = wrapText(cleanRight, contentWidth, rightSize, false);
+      for (const line of rightLines) {
+        ensureSpace(12);
+        drawTextLine(
+          line,
+          marginLeft,
+          cursorY,
+          rightSize,
+          false,
+          [0.33, 0.37, 0.45]
+        );
+        cursorY -= 12;
+      }
+    }
+  };
+
   const drawSectionHeading = (title: string) => {
     ensureSpace(28);
     cursorY -= 6;
     drawTextLine(
       title.toUpperCase(),
-      marginX,
+      marginLeft,
       cursorY,
       9.5,
       true,
@@ -281,9 +562,9 @@ export function buildMinimalAtsPdfBytes(
     );
     cursorY -= 4;
     currentPage.lines.push({
-      x1: marginX,
+      x1: marginLeft,
       y1: cursorY,
-      x2: pageWidth - marginX,
+      x2: pageWidth - marginRight,
       y2: cursorY,
       width: 0.75,
       color: [0.78, 0.82, 0.87],
@@ -296,19 +577,18 @@ export function buildMinimalAtsPdfBytes(
   const photoH = 84;
   const photoGap = 16;
   const hasEmbeddedPhoto = Boolean(photo && photo.bytes.length > 0);
-  const headerTextX = hasEmbeddedPhoto ? marginX + photoW + photoGap : marginX;
+  const headerTextX = hasEmbeddedPhoto ? marginLeft + photoW + photoGap : marginLeft;
   const headerTextMaxWidth = hasEmbeddedPhoto
-    ? contentWidth - photoW - photoGap
+    ? Math.max(60, contentWidth - photoW - photoGap)
     : contentWidth;
 
   let photoBottomY = cursorY;
   if (hasEmbeddedPhoto) {
-    const photoX = marginX;
-    const photoTopY = pageHeight - marginTop + 6;
+    const photoX = marginLeft;
+    const photoTopY = pageHeight - marginTop;
     const photoY = photoTopY - photoH;
     photoBottomY = photoY;
     currentPage.hasPhoto = { x: photoX, y: photoY, w: photoW, h: photoH };
-    // Subtle hairline border around passport photo
     currentPage.lines.push(
       {
         x1: photoX,
@@ -397,7 +677,7 @@ export function buildMinimalAtsPdfBytes(
     const summaryLines = wrapText(resume.summary, contentWidth, 9.8);
     for (const line of summaryLines) {
       ensureSpace(13);
-      drawTextLine(line, marginX, cursorY, 9.8);
+      drawTextLine(line, marginLeft, cursorY, 9.8);
       cursorY -= 13;
     }
     cursorY -= 4;
@@ -420,21 +700,7 @@ export function buildMinimalAtsPdfBytes(
         .filter(Boolean)
         .join(" | ");
 
-      if (roleHeading) {
-        drawTextLine(roleHeading, marginX, cursorY, 10.2, true);
-      }
-      if (rightMeta) {
-        const metaWidth = estimateTextWidth(rightMeta, 9, false);
-        drawTextLine(
-          rightMeta,
-          Math.max(marginX + 200, pageWidth - marginX - metaWidth),
-          cursorY,
-          9,
-          false,
-          [0.33, 0.37, 0.45]
-        );
-      }
-      cursorY -= 13;
+      drawSplitHeaderRow(roleHeading, rightMeta, 10.2, 9, true);
 
       for (const bullet of item.bullets) {
         if (!bullet.trim()) continue;
@@ -442,9 +708,9 @@ export function buildMinimalAtsPdfBytes(
         wrapped.forEach((line, idx) => {
           ensureSpace(12.5);
           if (idx === 0) {
-            drawTextLine("-", marginX + 3, cursorY, 9.5, true);
+            drawTextLine("-", marginLeft + 3, cursorY, 9.5, true);
           }
-          drawTextLine(line, marginX + 14, cursorY, 9.5);
+          drawTextLine(line, marginLeft + 14, cursorY, 9.5);
           cursorY -= 12.5;
         });
       }
@@ -464,27 +730,12 @@ export function buildMinimalAtsPdfBytes(
         .map(sanitizePdfText)
         .filter(Boolean)
         .join(" | ");
-      if (leftTitle) {
-        drawTextLine(leftTitle, marginX, cursorY, 10, true);
-      }
-      if (proj.link.trim()) {
-        const cleanLink = sanitizePdfText(proj.link);
-        const linkWidth = estimateTextWidth(cleanLink, 8.8, false);
-        drawTextLine(
-          cleanLink,
-          Math.max(marginX + 200, pageWidth - marginX - linkWidth),
-          cursorY,
-          8.8,
-          false,
-          [0.33, 0.37, 0.45]
-        );
-      }
-      cursorY -= 12.5;
+      drawSplitHeaderRow(leftTitle, proj.link, 10, 8.8, true);
 
       const descLines = wrapText(proj.description, contentWidth, 9.5);
       for (const line of descLines) {
         ensureSpace(12.5);
-        drawTextLine(line, marginX, cursorY, 9.5);
+        drawTextLine(line, marginLeft, cursorY, 9.5);
         cursorY -= 12.5;
       }
       cursorY -= 4;
@@ -507,13 +758,13 @@ export function buildMinimalAtsPdfBytes(
         if (idx === 0 && label && line.startsWith(`${label}:`)) {
           const prefix = `${label}: `;
           const rest = line.slice(prefix.length);
-          drawTextLine(prefix, marginX, cursorY, 9.5, true);
+          drawTextLine(prefix, marginLeft, cursorY, 9.5, true);
           const prefixWidth = estimateTextWidth(prefix, 9.5, true);
           if (rest) {
-            drawTextLine(rest, marginX + prefixWidth, cursorY, 9.5, false);
+            drawTextLine(rest, marginLeft + prefixWidth, cursorY, 9.5, false);
           }
         } else {
-          drawTextLine(line, marginX, cursorY, 9.5, false);
+          drawTextLine(line, marginLeft, cursorY, 9.5, false);
         }
         cursorY -= 12.5;
       });
@@ -538,27 +789,13 @@ export function buildMinimalAtsPdfBytes(
         .filter(Boolean)
         .join(" | ");
 
-      if (degreeLine) {
-        drawTextLine(degreeLine, marginX, cursorY, 10, true);
-      }
-      if (rightMeta) {
-        const metaWidth = estimateTextWidth(rightMeta, 9, false);
-        drawTextLine(
-          rightMeta,
-          Math.max(marginX + 200, pageWidth - marginX - metaWidth),
-          cursorY,
-          9,
-          false,
-          [0.33, 0.37, 0.45]
-        );
-      }
-      cursorY -= 12.5;
+      drawSplitHeaderRow(degreeLine, rightMeta, 10, 9, true);
 
       if (ed.details.trim()) {
         const detailLines = wrapText(ed.details, contentWidth, 9.2);
         for (const line of detailLines) {
           ensureSpace(12);
-          drawTextLine(line, marginX, cursorY, 9.2, false, [0.33, 0.37, 0.45]);
+          drawTextLine(line, marginLeft, cursorY, 9.2, false, [0.33, 0.37, 0.45]);
           cursorY -= 12;
         }
       }
@@ -567,7 +804,6 @@ export function buildMinimalAtsPdfBytes(
   }
 
   // Assemble PDF binary objects
-  // 1: Catalog, 2: Pages, 3: Helvetica, 4: Helvetica-Bold, [optional 5: Image XObject]
   const encoder = new TextEncoder();
   const objectBytesList: Uint8Array[] = [];
   const baseObjCount = photo ? 5 : 4;
@@ -692,12 +928,12 @@ export function buildMinimalAtsPdfBytes(
 
 export async function downloadMinimalAtsPdf(
   resume: MinimalAtsResume,
-  paperSize: PaperSize = "letter"
+  settings: PdfExportSettings = DEFAULT_PDF_SETTINGS
 ) {
   const embeddedPhoto = resume.photoDataUrl
     ? await rasterizePassportPhotoForPdf(resume.photoDataUrl)
     : null;
-  const bytes = buildMinimalAtsPdfBytes(resume, paperSize, embeddedPhoto);
+  const bytes = buildMinimalAtsPdfBytes(resume, settings, embeddedPhoto);
   const buffer = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(buffer).set(bytes);
   const blob = new Blob([buffer], { type: "application/pdf" });
@@ -711,7 +947,7 @@ export async function downloadMinimalAtsPdf(
 
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `${safeSlug}-minimal-ats.pdf`;
+  anchor.download = `${safeSlug}-${settings.paperSize}-${settings.orientation}.pdf`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
