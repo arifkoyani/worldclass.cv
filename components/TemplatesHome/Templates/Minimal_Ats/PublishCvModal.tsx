@@ -27,6 +27,12 @@ interface CreateCvResponse {
   error?: string;
 }
 
+interface UploadProfileImageResponse {
+  url?: string;
+  key?: string;
+  error?: string;
+}
+
 const USERNAME_REGEX = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])?$/;
 
 interface PublishCvModalProps {
@@ -55,7 +61,24 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function buildCvPayload(username: string, resume: MinimalAtsResume): CvPayload {
+function dataUrlToFile(dataUrl: string, username: string): File {
+  const [header, base64] = dataUrl.split(",", 2);
+  const mimeMatch = header?.match(/^data:(image\/(?:png|jpeg));base64$/i);
+  const mimeType = mimeMatch?.[1]?.toLowerCase() ?? "image/jpeg";
+  const ext = mimeType === "image/png" ? "png" : "jpg";
+  const binary = window.atob(base64 ?? "");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], `${username}.${ext}`, { type: mimeType });
+}
+
+function buildCvPayload(
+  username: string,
+  resume: MinimalAtsResume,
+  profileImageUrl?: string
+): CvPayload {
   return {
     username,
     fullName: resume.fullName.trim(),
@@ -65,7 +88,7 @@ function buildCvPayload(username: string, resume: MinimalAtsResume): CvPayload {
     location: resume.location.trim() || undefined,
     linkedin: resume.linkedin.trim() || undefined,
     website: resume.website.trim() || undefined,
-    profileImageUrl: resume.photoDataUrl.trim() || undefined,
+    profileImageUrl: profileImageUrl?.trim() || undefined,
     summary: resume.summary.trim() || undefined,
     experience: resume.experience
       .filter((item) => item.role.trim())
@@ -286,9 +309,41 @@ export function PublishCvModal({
     setPublishError("");
 
     try {
-      // Send CV JSON payload directly to POST /api/cv (no second check-username call)
       const finalUsername = checkedUsername || cleanSlug;
-      const payload = buildCvPayload(finalUsername, resume);
+      let profileImageUrl = resume.photoDataUrl.trim();
+
+      // Upload local base64 photo to Cloudflare R2 only at publish time
+      if (profileImageUrl.startsWith("data:")) {
+        const formData = new FormData();
+        formData.append("username", finalUsername);
+        formData.append(
+          "file",
+          dataUrlToFile(profileImageUrl, finalUsername)
+        );
+
+        const uploadRes = await fetch("/api/upload-profile-image", {
+          method: "POST",
+          body: formData,
+        });
+        const uploadData =
+          (await uploadRes.json()) as UploadProfileImageResponse;
+
+        if (!uploadRes.ok || !uploadData.url) {
+          setPublishError(
+            uploadData.error ?? "Failed to upload profile photo to storage."
+          );
+          return;
+        }
+
+        profileImageUrl = uploadData.url;
+      }
+
+      // Send CV JSON payload with R2 URL (never base64) to POST /api/cv
+      const payload = buildCvPayload(
+        finalUsername,
+        resume,
+        profileImageUrl || undefined
+      );
 
       const postRes = await fetch("/api/cv", {
         method: "POST",

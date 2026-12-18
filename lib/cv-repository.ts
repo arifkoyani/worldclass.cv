@@ -44,6 +44,15 @@ export async function createCvFromJson(payload: CvPayload) {
         return { ok: false as const, status: 400, error: "fullName is required." };
     }
 
+    const profileImageUrl = payload.profileImageUrl?.trim() || null;
+    if (profileImageUrl && /^data:/i.test(profileImageUrl)) {
+        return {
+            ok: false as const,
+            status: 400,
+            error: "Profile image must be uploaded to R2 first (base64 data URLs are not allowed).",
+        };
+    }
+
     const existing = await queryD1<{ id: number }>(
         "SELECT id FROM cvs WHERE username = ? LIMIT 1",
         [username]
@@ -69,7 +78,7 @@ export async function createCvFromJson(payload: CvPayload) {
                 payload.location?.trim() ?? null,
                 payload.linkedin?.trim() ?? null,
                 payload.website?.trim() ?? null,
-                payload.profileImageUrl?.trim() ?? null,
+                profileImageUrl,
                 payload.summary?.trim() ?? null,
             ]
         );

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,6 +28,7 @@ function normalizeExternalUrl(raw: string | null | undefined): string | null {
 export async function generateMetadata({
     params,
 }: PageProps): Promise<Metadata> {
+    await io();
     const { username } = await params;
 
     try {
@@ -86,6 +88,7 @@ async function PublicCvContent({
 }: {
     params: Promise<{ username: string }>;
 }) {
+    await io();
     const { username } = await params;
     const cv = await getCvByUsername(username);
 
