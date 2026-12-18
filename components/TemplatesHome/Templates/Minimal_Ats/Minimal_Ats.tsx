@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
     downloadMinimalAtsPdf,
@@ -13,6 +14,8 @@ import {
 } from "./pdfExport";
 
 const STORAGE_KEY = "worldclass_minimal_ats_v1";
+const MAX_PHOTO_BYTES = 100 * 1024;
+const ALLOWED_PHOTO_TYPES = new Set(["image/png", "image/jpeg"]);
 
 type EditorTab =
     | "basics"
@@ -29,6 +32,7 @@ const DEFAULT_RESUME: MinimalAtsResume = {
     location: "San Francisco, CA",
     linkedin: "linkedin.com/in/alexmorgan",
     website: "worldclass.cv/alex",
+    photoDataUrl: "",
     summary:
         "Full-stack software engineer with 7+ years of experience building high-reliability web platforms, accessible design systems, and low-latency APIs serving millions of monthly users.",
     experience: [
@@ -110,8 +114,20 @@ export function Minimal_Ats() {
     const [paperSize, setPaperSize] = useState<PaperSize>("letter");
     const [activeTab, setActiveTab] = useState<EditorTab>("basics");
     const [statusMessage, setStatusMessage] = useState<string>("Saved on device");
+    const [photoError, setPhotoError] = useState<string>("");
+    const [isDownloading, setIsDownloading] = useState<boolean>(false);
     const hasLoadedSaved = useRef(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const photoInputRef = useRef<HTMLInputElement>(null);
+    const downloadTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (downloadTimerRef.current !== null) {
+                window.clearTimeout(downloadTimerRef.current);
+            }
+        };
+    }, []);
 
     // Restore saved draft from localStorage after mount
     useEffect(() => {
@@ -305,8 +321,62 @@ export function Minimal_Ats() {
     };
 
     const handleDownloadPdf = () => {
-        downloadMinimalAtsPdf(resume, paperSize);
-        setStatusMessage("PDF downloaded");
+        if (isDownloading) return;
+        setIsDownloading(true);
+        setStatusMessage("Preparing PDF...");
+
+        downloadTimerRef.current = window.setTimeout(async () => {
+            try {
+                await downloadMinimalAtsPdf(resume, paperSize);
+                setStatusMessage("PDF downloaded");
+            } finally {
+                setIsDownloading(false);
+                downloadTimerRef.current = null;
+            }
+        }, 2000);
+    };
+
+    const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+
+        const lowerName = file.name.toLowerCase();
+        const isAllowedType =
+            ALLOWED_PHOTO_TYPES.has(file.type) ||
+            lowerName.endsWith(".png") ||
+            lowerName.endsWith(".jpg") ||
+            lowerName.endsWith(".jpeg");
+
+        if (!isAllowedType) {
+            setPhotoError("Only PNG or JPG images are allowed.");
+            return;
+        }
+
+        if (file.size > MAX_PHOTO_BYTES) {
+            const sizeKb = (file.size / 1024).toFixed(1);
+            setPhotoError(`Image must be 100 KB or less (selected: ${sizeKb} KB).`);
+            return;
+        }
+
+        setPhotoError("");
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === "string") {
+                updateField("photoDataUrl", reader.result);
+                setStatusMessage("Photo updated");
+            }
+        };
+        reader.onerror = () => {
+            setPhotoError("Could not read this image file.");
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleRemovePhoto = () => {
+        setPhotoError("");
+        updateField("photoDataUrl", "");
+        setStatusMessage("Photo removed");
     };
 
     const handlePrintPdf = () => {
@@ -478,24 +548,57 @@ export function Minimal_Ats() {
                         <button
                             type="button"
                             onClick={handleDownloadPdf}
-                            className="inline-flex items-center gap-2 rounded-[10px] bg-[#34C79A] px-4 py-2 text-[13px] font-bold text-[#0A2239] transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239]"
+                            disabled={isDownloading}
+                            aria-busy={isDownloading}
+                            className="inline-flex min-w-[152px] items-center justify-center gap-2 rounded-[10px] bg-[#34C79A] px-4 py-2 text-[13px] font-bold text-[#0A2239] transition-colors hover:bg-[#2ab388] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2239] disabled:cursor-wait disabled:opacity-80"
                         >
-                            <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    d="M12 3V15M12 15L7 10M12 15L17 10M4 19H20"
-                                    stroke="currentColor"
-                                    strokeWidth="2.2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                            <span>Download PDF</span>
+                            {isDownloading ? (
+                                <>
+                                    <svg
+                                        width="16"
+                                        height="16"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                        className="animate-spin"
+                                    >
+                                        <circle
+                                            cx="12"
+                                            cy="12"
+                                            r="9"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            strokeOpacity="0.25"
+                                        />
+                                        <path
+                                            d="M21 12A9 9 0 0 0 12 3"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                    <span>Preparing PDF...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <svg
+                                        width="16"
+                                        height="16"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M12 3V15M12 15L7 10M12 15L17 10M4 19H20"
+                                            stroke="currentColor"
+                                            strokeWidth="2.2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                    <span>Download PDF</span>
+                                </>
+                            )}
                         </button>
                     </div>
                 </div>
@@ -579,6 +682,97 @@ export function Minimal_Ats() {
                             {/* Basics & Summary */}
                             {activeTab === "basics" && (
                                 <div className="space-y-4">
+                                    {/* Passport Profile Photo Upload */}
+                                    <div className="rounded-[12px] border border-[#E5E7E9] bg-[#F4FFF7]/70 p-3.5">
+                                        <div className="flex items-center gap-4">
+                                            <div className="relative h-[84px] w-[66px] shrink-0 overflow-hidden rounded-[8px] border border-[#D0D7DE] bg-[#FFFFFF]">
+                                                {resume.photoDataUrl ? (
+                                                    <Image
+                                                        src={resume.photoDataUrl}
+                                                        alt="Passport profile preview"
+                                                        fill
+                                                        unoptimized
+                                                        className="object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex h-full w-full flex-col items-center justify-center text-[#545F73]/70">
+                                                        <svg
+                                                            width="22"
+                                                            height="22"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <circle
+                                                                cx="12"
+                                                                cy="8"
+                                                                r="4"
+                                                                stroke="currentColor"
+                                                                strokeWidth="1.8"
+                                                            />
+                                                            <path
+                                                                d="M5 20C5 16.686 8.134 14 12 14C15.866 14 19 16.686 19 20"
+                                                                stroke="currentColor"
+                                                                strokeWidth="1.8"
+                                                                strokeLinecap="round"
+                                                            />
+                                                        </svg>
+                                                        <span className="mt-1 text-[9px] font-semibold uppercase">
+                                                            Passport
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="min-w-0 flex-1 space-y-2">
+                                                <div>
+                                                    <p className="text-[12.5px] font-bold text-[#0A2239]">
+                                                        Profile Photo (Passport Size)
+                                                    </p>
+                                                    <p className="text-[11.5px] text-[#545F73]">
+                                                        PNG or JPG only • Max 100 KB
+                                                    </p>
+                                                </div>
+
+                                                <input
+                                                    ref={photoInputRef}
+                                                    type="file"
+                                                    accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                                                    onChange={handlePhotoUpload}
+                                                    className="hidden"
+                                                />
+
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => photoInputRef.current?.click()}
+                                                        className="rounded-[8px] bg-[#0A2239] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#1C3249]"
+                                                    >
+                                                        {resume.photoDataUrl ? "Change Photo" : "Upload Photo"}
+                                                    </button>
+                                                    {resume.photoDataUrl && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleRemovePhoto}
+                                                            className="rounded-[8px] border border-[#D0D7DE] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] font-semibold text-red-600 transition-colors hover:bg-red-50"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {photoError && (
+                                            <p
+                                                role="alert"
+                                                className="mt-2.5 rounded-[8px] border border-red-200 bg-red-50 px-3 py-1.5 text-[12px] font-semibold text-red-700"
+                                            >
+                                                {photoError}
+                                            </p>
+                                        )}
+                                    </div>
+
                                     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                                         <div className="sm:col-span-2">
                                             <label htmlFor="cv-fullname" className={LABEL_CLASS}>
@@ -1033,25 +1227,39 @@ export function Minimal_Ats() {
                             }`}
                     >
                         {/* Header */}
-                        <header className="border-b border-[#CBD5E1] pb-4">
-                            <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#0A2239]">
-                                {resume.fullName || "Your Name"}
-                            </h1>
-                            {resume.title.trim() && (
-                                <p className="mt-0.5 text-[14px] font-semibold text-[#1E293B]">
-                                    {resume.title}
-                                </p>
+                        <header className="flex items-start gap-5 border-b border-[#CBD5E1] pb-4">
+                            {resume.photoDataUrl && (
+                                <div className="relative h-[110px] w-[86px] shrink-0 overflow-hidden rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF]">
+                                    <Image
+                                        src={resume.photoDataUrl}
+                                        alt={`${resume.fullName || "Candidate"} passport photo`}
+                                        fill
+                                        unoptimized
+                                        className="object-cover"
+                                    />
+                                </div>
                             )}
-                            {contactItems.length > 0 && (
-                                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#475569]">
-                                    {contactItems.map((item, idx) => (
-                                        <span key={`${item}-${idx}`} className="inline-flex items-center gap-2">
-                                            {idx > 0 && <span aria-hidden="true">|</span>}
-                                            <span>{item}</span>
-                                        </span>
-                                    ))}
-                                </p>
-                            )}
+
+                            <div className="min-w-0 flex-1">
+                                <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#0A2239]">
+                                    {resume.fullName || "Your Name"}
+                                </h1>
+                                {resume.title.trim() && (
+                                    <p className="mt-0.5 text-[14px] font-semibold text-[#1E293B]">
+                                        {resume.title}
+                                    </p>
+                                )}
+                                {contactItems.length > 0 && (
+                                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#475569]">
+                                        {contactItems.map((item, idx) => (
+                                            <span key={`${item}-${idx}`} className="inline-flex items-center gap-2">
+                                                {idx > 0 && <span aria-hidden="true">|</span>}
+                                                <span>{item}</span>
+                                            </span>
+                                        ))}
+                                    </p>
+                                )}
+                            </div>
                         </header>
 
                         <div className="mt-5 space-y-5 text-[13px] leading-[1.5]">
